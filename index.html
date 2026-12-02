@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nothing">
+<meta name="theme-color" id="themeColor" content="#000000">
+<title>Nothing Launcher</title>
+<link rel="apple-touch-icon" id="touchIcon" href="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@400..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--bg:#000;--fg:#f5f5f5;--dim:#7d7d7d;--card:#121212;--line:#2a2a2a;--red:#d71921}
+body.light{--bg:#efefef;--fg:#0a0a0a;--dim:#707070;--card:#fff;--line:#d6d6d6}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:'Space Mono',ui-monospace,monospace;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;transition:background .25s,color .25s}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 28px)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.date{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;color:var(--dim)}
+.rdot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.actions{display:flex;gap:8px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:11px;letter-spacing:.12em;background:var(--card)}
+.widgets{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:18px;display:flex;flex-direction:column;justify-content:space-between}
+.time{font-family:'Doto',monospace;font-weight:900;font-size:clamp(46px,14vw,70px);line-height:.9;letter-spacing:-.02em}
+.sub{font-size:10.5px;letter-spacing:.14em;color:var(--dim)}
+.glyphCard{align-items:center;aspect-ratio:1/1;padding:14px 14px 12px}
+.glyph{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;width:80%;aspect-ratio:1/1}
+.dot{border-radius:50%;background:var(--fg);opacity:.1;transition:opacity .12s}
+.dot.on{opacity:1}
+.dot.off{visibility:hidden}
+.search{width:100%;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:13px 18px;color:var(--fg);font:inherit;font-size:16px;outline:none;margin-bottom:22px;-webkit-user-select:text;user-select:text}
+.search::placeholder{color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 8px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;min-width:0}
+.icon{width:62px;height:62px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:'Doto',monospace;font-weight:900;font-size:30px;transition:transform .12s}
+.icon.two{font-size:22px}
+.tile:active .icon{transform:scale(.92)}
+.label{font-size:10.5px;letter-spacing:.05em;color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase}
+.badge{position:absolute;top:-2px;right:calc(50% - 34px);width:13px;height:13px;border-radius:50%;background:var(--red);border:2px solid var(--bg)}
+.editing .tile:not(.add) .icon{animation:wig .28s ease-in-out infinite alternate}
+.editing .tile:nth-child(2n) .icon{animation-delay:.14s}
+@keyframes wig{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+.add .icon{border-style:dashed;font-family:'Space Mono',monospace;font-weight:400;font-size:28px}
+.hint,.empty{text-align:center;color:var(--dim);font-size:11px;letter-spacing:.1em;margin-top:28px;text-transform:uppercase}
+.empty{grid-column:1/-1;margin-top:8px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-height:88vh;overflow-y:auto}
+.sheet.show{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 14px}
+.sheet h2{font-family:'Doto',monospace;font-weight:900;font-size:26px;margin:0 0 14px;letter-spacing:.02em}
+.sheet label{display:block;font-size:10.5px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;margin-bottom:12px}
+.sheet input{display:block;width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--fg);font:inherit;font-size:16px;outline:none;-webkit-user-select:text;user-select:text;text-transform:none;letter-spacing:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;padding:9px;border-radius:999px;font-size:11px;letter-spacing:.12em;color:var(--dim)}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.small{font-size:10.5px;letter-spacing:.12em;color:var(--dim);margin:4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:11px}
+.chip:active{background:var(--fg);color:var(--bg)}
+.row{display:flex;gap:8px;margin-top:6px}
+.row button{flex:1;padding:13px;border-radius:999px;font-size:12px;letter-spacing:.12em}
+.ghost{border:1px solid var(--line)}
+.solid{background:var(--fg);color:var(--bg)}
+.danger{color:var(--red);border-color:var(--red)!important}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,20px);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:12px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="date"><span class="rdot"></span><span id="date">---</span></div>
+    <div class="actions">
+      <button class="pill" id="themeBtn" aria-label="Toggle light and dark">&#9680;</button>
+      <button class="pill" id="editBtn">EDIT</button>
+    </div>
+  </header>
+
+  <section class="widgets">
+    <div class="card">
+      <div class="time" id="time">00:00</div>
+      <div class="sub" id="greet">HELLO</div>
+    </div>
+    <div class="card glyphCard" id="glyphCard">
+      <div class="glyph" id="glyph"></div>
+      <div class="sub" id="glyphLabel">TAP TO SPIN</div>
+    </div>
+  </section>
+
+  <input class="search" id="search" placeholder="Search apps" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+
+  <main class="grid" id="grid"></main>
+  <div class="hint" id="hint">Hold any app to edit</div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <h2 id="sheetTitle">ADD APP</h2>
+  <label>Name<input id="fName" maxlength="20" autocomplete="off"></label>
+  <label>Icon letters (1&ndash;2, optional)<input id="fIcon" maxlength="2" autocomplete="off"></label>
+  <div class="seg">
+    <button id="segLink" class="on">APP LINK</button>
+    <button id="segShortcut">SHORTCUT</button>
+  </div>
+  <label id="linkWrap">App link<input id="fUrl" placeholder="spotify://" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></label>
+  <label id="scWrap" hidden>Shortcut name (exact)<input id="fSc" placeholder="Open Camera" autocomplete="off"></label>
+  <div id="presetWrap">
+    <div class="small">QUICK ADD</div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="row" id="moveRow" hidden>
+    <button class="ghost" id="moveL">&#9664; MOVE</button>
+    <button class="ghost" id="moveR">MOVE &#9654;</button>
+  </div>
+  <div class="row">
+    <button class="ghost danger" id="delBtn" hidden>DELETE</button>
+    <button class="ghost" id="cancelBtn">CANCEL</button>
+    <button class="solid" id="saveBtn">SAVE</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const KEY = 'nothingLauncher.v1';
+  const TAU = Math.PI * 2;
+
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+
+  const DEFAULT_APPS = [
+    ['Messages', 'sms:'], ['Mail', 'message://'], ['Maps', 'maps://'], ['Music', 'music://'],
+    ['Photos', 'photos-redirect://'], ['Notes', 'mobilenotes://'], ['Calendar', 'calshow://'], ['Safari', 'https://www.google.com'],
+    ['YouTube', 'youtube://'], ['Spotify', 'spotify://'], ['Instagram', 'instagram://'], ['TikTok', 'tiktok://'],
+    ['Discord', 'discord://'], ['Roblox', 'roblox://'], ['GitHub', 'github://'], ['App Store', 'itms-apps://'],
+    ['Shortcuts', 'shortcuts://']
+  ];
+
+  const PRESETS = [
+    ['Snapchat', 'snapchat://'], ['WhatsApp', 'whatsapp://'], ['Netflix', 'nflx://'], ['X', 'twitter://'],
+    ['Reddit', 'reddit://'], ['Gmail', 'googlegmail://'], ['Chrome', 'googlechrome://'], ['Google Maps', 'comgooglemaps://'],
+    ['Minecraft', 'minecraft://'], ['Twitch', 'twitch://'], ['Pinterest', 'pinterest://'], ['Facebook', 'fb://'],
+    ['Messenger', 'fb-messenger://'], ['Telegram', 'tg://'], ['Zoom', 'zoomus://'], ['Duolingo', 'duolingo://'],
+    ['Reminders', 'x-apple-reminderkit://'], ['Podcasts', 'podcasts://'], ['Books', 'ibooks://'], ['Files', 'shareddocuments://']
+  ];
+
+  // ---------- state ----------
+  function freshState() {
+    return { theme: 'dark', apps: DEFAULT_APPS.map(([name, url]) => ({ id: uid(), name, url, icon: '' })) };
+  }
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.apps)) return s;
+    } catch (e) {}
+    return freshState();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  let state = load();
+  let editing = false;
+
+  // ---------- helpers ----------
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+  function buzz() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+
+  function applyTheme() {
+    const light = state.theme === 'light';
+    document.body.classList.toggle('light', light);
+    $('themeColor').setAttribute('content', light ? '#efefef' : '#000000');
+  }
+
+  // ---------- clock ----------
+  function tick() {
+    const d = new Date();
+    const h24 = d.getHours();
+    const h = h24 % 12 || 12;
+    $('time').textContent = String(h).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    $('date').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
+    $('greet').textContent = h24 < 5 ? 'GOOD NIGHT' : h24 < 12 ? 'GOOD MORNING' : h24 < 18 ? 'GOOD AFTERNOON' : 'GOOD EVENING';
+    if (!spinning) drawSeconds(d.getSeconds() + d.getMilliseconds() / 1000);
+  }
+
+  // ---------- glyph matrix widget ----------
+  const N = 13, C = (N - 1) / 2, R = 6.4;
+  const dots = [];
+  (function buildGlyph() {
+    const g = $('glyph');
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const el = document.createElement('div');
+        el.className = 'dot';
+        const dx = x - C, dy = y - C, dist = Math.hypot(dx, dy);
+        if (dist > R) el.classList.add('off');
+        else dots.push({ el, dx, dy, dist, ang: (Math.atan2(dx, -dy) + TAU) % TAU });
+        g.appendChild(el);
+      }
+    }
+  })();
+
+  function drawSeconds(s) {
+    const limit = (s / 60) * TAU;
+    for (const d of dots) {
+      let on;
+      if (d.dist >= 4.6) on = d.ang <= limit;
+      else on = d.dist < 0.5;
+      d.el.classList.toggle('on', on);
+    }
+  }
+
+  function drawRay(a) {
+    const ux = Math.sin(a), uy = -Math.cos(a);
+    for (const d of dots) {
+      const along = d.dx * ux + d.dy * uy;
+      const perp = Math.abs(d.dx * uy - d.dy * ux);
+      d.el.classList.toggle('on', along >= -0.2 && perp < 0.7);
+    }
+  }
+
+  let spinning = false;
+  function spin() {
+    if (spinning) return;
+    spinning = true;
+    buzz();
+    $('glyphLabel').textContent = 'SPINNING';
+    const start = performance.now();
+    const dur = 2600 + Math.random() * 1200;
+    const total = (4 + Math.random() * 4) * TAU;
+    function frame(t) {
+      const p = Math.min(1, (t - start) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      drawRay((e * total) % TAU);
+      if (p < 1) requestAnimationFrame(frame);
+      else {
+        buzz();
+        $('glyphLabel').textContent = 'YOUR TURN';
+        setTimeout(() => { spinning = false; $('glyphLabel').textContent = 'TAP TO SPIN'; }, 2200);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- app grid ----------
+  function iconText(a) {
+    const t = (a.icon || '').trim() || a.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 1) || '\u2022';
+    return t.toUpperCase();
+  }
+
+  function render() {
+    const grid = $('grid');
+    const q = $('search').value.trim().toLowerCase();
+    grid.innerHTML = '';
+    const list = state.apps.filter(a => !q || a.name.toLowerCase().includes(q));
+
+    list.forEach(app => {
+      const b = document.createElement('button');
+      b.className = 'tile';
+      const ic = document.createElement('div');
+      const txt = iconText(app);
+      ic.className = 'icon' + (txt.length > 1 ? ' two' : '');
+      ic.textContent = txt;
+      const lb = document.createElement('div');
+      lb.className = 'label';
+      lb.textContent = app.name;
+      b.append(ic, lb);
+      if (editing) {
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        b.appendChild(badge);
+      }
+      attachPress(b, app);
+      grid.appendChild(b);
+    });
+
+    if (!list.length && q) {
+      const e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = 'No apps match';
+      grid.appendChild(e);
+    }
+
+    if (editing && !q) {
+      const add = document.createElement('button');
+      add.className = 'tile add';
+      add.innerHTML = '<div class="icon">+</div><div class="label">ADD</div>';
+      add.addEventListener('click', () => openSheet(null));
+      grid.appendChild(add);
+    }
+
+    document.body.classList.toggle('editing', editing);
+    $('editBtn').textContent = editing ? 'DONE' : 'EDIT';
+    $('hint').textContent = editing ? 'Tap an app to change it' : 'Hold any app to edit';
+  }
+
+  function attachPress(el, app) {
+    let timer = null, long = false, sx = 0, sy = 0;
+    el.addEventListener('touchstart', e => {
+      long = false;
+      const t = e.touches[0];
+      sx = t.clientX; sy = t.clientY;
+      timer = setTimeout(() => {
+        long = true;
+        buzz();
+        if (!editing) { editing = true; render(); }
+        openSheet(app);
+      }, 480);
+    }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - sx, t.clientY - sy) > 10) clearTimeout(timer);
+    }, { passive: true });
+    el.addEventListener('touchend', () => clearTimeout(timer));
+    el.addEventListener('touchcancel', () => clearTimeout(timer));
+    el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('click', e => {
+      if (long) { long = false; e.preventDefault(); return; }
+      if (editing) openSheet(app);
+      else launch(app);
+    });
+  }
+
+  function launch(app) {
+    const url = app.url;
+    if (!url) return;
+    if (/^https?:/i.test(url)) { window.open(url, '_blank'); return; }
+    let left = false;
+    const mark = () => { left = true; };
+    const onVis = () => { if (document.hidden) left = true; };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', mark);
+    window.addEventListener('blur', mark);
+    window.location.href = url;
+    setTimeout(() => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', mark);
+      window.removeEventListener('blur', mark);
+      if (!left && !document.hidden) toast("Couldn't open " + app.name + ". Is it installed?");
+    }, 2200);
+  }
+
+  // ---------- edit sheet ----------
+  let current = null;
+  let mode = 'link';
+  let deleteArmed = false;
+
+  function setMode(m) {
+    mode = m;
+    $('segLink').classList.toggle('on', m === 'link');
+    $('segShortcut').classList.toggle('on', m === 'shortcut');
+    $('linkWrap').hidden = m !== 'link';
+    $('scWrap').hidden = m !== 'shortcut';
+  }
+
+  function openSheet(app) {
+    current = app || null;
+    deleteArmed = false;
+    $('delBtn').textContent = 'DELETE';
+    $('sheetTitle').textContent = app ? 'EDIT APP' : 'ADD APP';
+    $('fName').value = app ? app.name : '';
+    $('fIcon').value = app ? (app.icon || '') : '';
+    const isSc = !!app && app.url.indexOf('shortcuts://run-shortcut') === 0;
+    setMode(isSc ? 'shortcut' : 'link');
+    $('fUrl').value = app && !isSc ? app.url : '';
+    let scName = '';
+    if (isSc) {
+      try { scName = decodeURIComponent(app.url.split('name=')[1] || ''); } catch (e) { scName = ''; }
+    }
+    $('fSc').value = scName;
+    $('delBtn').hidden = !app;
+    $('moveRow').hidden = !app;
+    $('presetWrap').hidden = !!app;
+    $('scrim').classList.add('show');
+    $('sheet').classList.add('show');
+  }
+
+  function closeSheet() {
+    $('scrim').classList.remove('show');
+    $('sheet').classList.remove('show');
+    document.activeElement && document.activeElement.blur && document.activeElement.blur();
+    current = null;
+  }
+
+  function normalizeLink(u) {
+    u = u.trim();
+    if (!u) return '';
+    if (/^[a-z][a-z0-9+.\-]*:/i.test(u)) return u;
+    if (u.indexOf('.') !== -1) return 'https://' + u;
+    return u.replace(/[:\/]+$/, '') + '://';
+  }
+
+  function saveSheet() {
+    const name = $('fName').value.trim();
+    if (!name) return toast('Add a name');
+    let url;
+    if (mode === 'link') {
+      url = normalizeLink($('fUrl').value);
+      if (!url) return toast('Add an app link');
+    } else {
+      const sc = $('fSc').value.trim();
+      if (!sc) return toast('Add the shortcut name');
+      url = 'shortcuts://run-shortcut?name=' + encodeURIComponent(sc);
+    }
+    const icon = $('fIcon').value.trim();
+    if (current) {
+      current.name = name; current.url = url; current.icon = icon;
+    } else {
+      state.apps.push({ id: uid(), name, url, icon });
+    }
+    save();
+    closeSheet();
+    render();
+    toast('Saved');
+  }
+
+  function moveCurrent(dir) {
+    if (!current) return;
+    const i = state.apps.indexOf(current);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= state.apps.length) return;
+    state.apps[i] = state.apps[j];
+    state.apps[j] = current;
+    save();
+    render();
+    buzz();
+  }
+
+  function deleteCurrent() {
+    if (!current) return;
+    if (!deleteArmed) {
+      deleteArmed = true;
+      $('delBtn').textContent = 'SURE?';
+      return;
+    }
+    state.apps = state.apps.filter(a => a !== current);
+    save();
+    closeSheet();
+    render();
+    toast('Deleted');
+  }
+
+  (function buildChips() {
+    const wrap = $('chips');
+    PRESETS.forEach(([name, url]) => {
+      const c = document.createElement('button');
+      c.className = 'chip';
+      c.textContent = name;
+      c.addEventListener('click', () => {
+        setMode('link');
+        $('fName').value = name;
+        $('fUrl').value = url;
+        $('fIcon').value = '';
+      });
+      wrap.appendChild(c);
+    });
+  })();
+
+  // ---------- home screen icon ----------
+  (function makeTouchIcon() {
+    try {
+      const S = 180, cv = document.createElement('canvas');
+      cv.width = cv.height = S;
+      const x = cv.getContext('2d');
+      x.fillStyle = '#000';
+      x.fillRect(0, 0, S, S);
+      const N_SHAPE = ['10001', '11001', '10101', '10011', '10001'];
+      const step = 22, r = 7.5, ox = S / 2 - step * 2, oy = S / 2 - step * 2;
+      N_SHAPE.forEach((row, ry) => {
+        [...row].forEach((ch, rx) => {
+          x.beginPath();
+          x.arc(ox + rx * step, oy + ry * step, r, 0, TAU);
+          x.fillStyle = ch === '1' ? '#ffffff' : '#1e1e1e';
+          x.fill();
+        });
+      });
+      x.beginPath();
+      x.arc(S - 34, 34, 9, 0, TAU);
+      x.fillStyle = '#d71921';
+      x.fill();
+      $('touchIcon').setAttribute('href', cv.toDataURL('image/png'));
+    } catch (e) {}
+  })();
+
+  // ---------- wire up ----------
+  $('themeBtn').addEventListener('click', () => {
+    state.theme = state.theme === 'light' ? 'dark' : 'light';
+    save(); applyTheme(); buzz();
+  });
+  $('editBtn').addEventListener('click', () => { editing = !editing; render(); buzz(); });
+  $('glyphCard').addEventListener('click', spin);
+  $('search').addEventListener('input', render);
+  $('segLink').addEventListener('click', () => setMode('link'));
+  $('segShortcut').addEventListener('click', () => setMode('shortcut'));
+  $('saveBtn').addEventListener('click', saveSheet);
+  $('cancelBtn').addEventListener('click', closeSheet);
+  $('scrim').addEventListener('click', closeSheet);
+  $('delBtn').addEventListener('click', deleteCurrent);
+  $('moveL').addEventListener('click', () => moveCurrent(-1));
+  $('moveR').addEventListener('click', () => moveCurrent(1));
+
+  applyTheme();
+  render();
+  tick();
+  setInterval(tick, 250);
+})();
+</script>
+</body>
+</html>
